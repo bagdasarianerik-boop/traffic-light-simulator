@@ -17,17 +17,12 @@
 <body>
   <div id="info">
     <strong>3D Traffic Light Simulator</strong><br>
-    One 4-lane intersection<br>
-    Manual signal control + left turns<br>
-    Free-fly camera (WASD + mouse)
-    <div id="status">Click to capture mouse</div>
+    4-lane intersection (roads only for now)<br>
+    Free-fly camera (click + WASD)
+    <div id="status">Loading…</div>
   </div>
-  <div id="controls">
-    <button id="ns-through">N/S Through</button>
-    <button id="ns-left">N/S Left</button>
-    <button id="ew-through">E/W Through</button>
-    <button id="ew-left">E/W Left</button>
-    <button id="all-red">All Red</button>
+  <div id="controls" style="display:none;">
+    <!-- signal buttons will return when stoplight GLB is added -->
   </div>
   <script type="importmap">
     {
