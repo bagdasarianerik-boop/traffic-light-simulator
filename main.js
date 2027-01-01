@@ -64,26 +64,34 @@ loader.load('Intersection.glb.glb', (gltf) => {
   root.position.sub(center);
   root.position.y = 0.1;
 
-  const size = box.getSize(new THREE.Vector3());
-
   const allMeshes = [];
   root.traverse(child => { if (child.isMesh) allMeshes.push(child.name || '(unnamed)'); });
   console.log('ALL MESH NAMES:', allMeshes);
 
-  const signalCandidates = [];
-  root.traverse(child => {
-    if (child.isMesh) {
-      const name = (child.name || '').toLowerCase();
-      if (name.includes('light') || name.includes('signal') || name.includes('lamp') || name.includes('head') || name.includes('traffic') || name.includes('red') || name.includes('green') || name.includes('yellow') || name.includes('amber') || name.includes('bulb') || name.includes('lens')) {
-        signalCandidates.push(child);
+  window.allMeshes = [];
+  root.traverse(child => { if (child.isMesh) window.allMeshes.push(child); });
+
+  statusEl.innerHTML = `Loaded<br>Meshes: ${allMeshes.length}<br>Click a signal light (unlocked mouse) to identify`;
+
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  renderer.domElement.addEventListener('pointerdown', (event) => {
+    if (controls.isLocked) return;
+    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObjects(window.allMeshes, false);
+    if (hits.length) {
+      const hit = hits[0].object;
+      console.log('Clicked mesh:', hit.name);
+      statusEl.textContent = `Clicked: ${hit.name}`;
+      if (hit.material && hit.material.emissive) {
+        const orig = hit.material.emissive.getHex();
+        hit.material.emissive.setHex(0x00ff00);
+        setTimeout(() => hit.material.emissive.setHex(orig), 600);
       }
     }
   });
-
-  console.log('Signal candidates:', signalCandidates.map(c => c.name));
-  window.signalMeshes = signalCandidates;
-
-  statusEl.innerHTML = `Loaded<br>Meshes: ${allMeshes.length}<br>Signals matched: ${signalCandidates.length}<br>Check console (F12) for names`;
 }, (xhr) => {
   if (xhr.lengthComputable && xhr.total) statusEl.textContent = `Loading… ${Math.round(xhr.loaded / xhr.total * 100)}%`;
   else statusEl.textContent = `Loading… ${(xhr.loaded / 1024 / 1024).toFixed(1)} MB`;
