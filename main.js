@@ -66,11 +66,15 @@ loader.load('Intersection.glb.glb', (gltf) => {
 
   const size = box.getSize(new THREE.Vector3());
 
+  const allMeshes = [];
+  root.traverse(child => { if (child.isMesh) allMeshes.push(child.name || '(unnamed)'); });
+  console.log('ALL MESH NAMES:', allMeshes);
+
   const signalCandidates = [];
   root.traverse(child => {
     if (child.isMesh) {
       const name = (child.name || '').toLowerCase();
-      if (name.includes('light') || name.includes('signal') || name.includes('lamp') || name.includes('head') || name.includes('traffic') || name.includes('red') || name.includes('green') || name.includes('yellow') || name.includes('amber')) {
+      if (name.includes('light') || name.includes('signal') || name.includes('lamp') || name.includes('head') || name.includes('traffic') || name.includes('red') || name.includes('green') || name.includes('yellow') || name.includes('amber') || name.includes('bulb') || name.includes('lens')) {
         signalCandidates.push(child);
       }
     }
@@ -79,7 +83,7 @@ loader.load('Intersection.glb.glb', (gltf) => {
   console.log('Signal candidates:', signalCandidates.map(c => c.name));
   window.signalMeshes = signalCandidates;
 
-  statusEl.innerHTML = `Intersection loaded<br>Size: ${size.x.toFixed(0)} × ${size.z.toFixed(0)}<br>Signals found: ${signalCandidates.length}<br>Click to fly`;
+  statusEl.innerHTML = `Loaded<br>Meshes: ${allMeshes.length}<br>Signals matched: ${signalCandidates.length}<br>Check console (F12) for names`;
 }, (xhr) => {
   if (xhr.lengthComputable && xhr.total) statusEl.textContent = `Loading… ${Math.round(xhr.loaded / xhr.total * 100)}%`;
   else statusEl.textContent = `Loading… ${(xhr.loaded / 1024 / 1024).toFixed(1)} MB`;
@@ -110,7 +114,7 @@ function activatePhase(pair, type) {
   if (pair && type) {
     const btn = document.getElementById(`${pair}-${type}`);
     if (btn) btn.classList.add('active');
-    statusEl.textContent = `${pair.toUpperCase()} ${type} (GLB signals)`;
+    statusEl.textContent = `${pair.toUpperCase()} ${type}`;
     setAllSignals('green');
   } else {
     statusEl.textContent = 'All red';
