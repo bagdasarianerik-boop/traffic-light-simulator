@@ -73,20 +73,27 @@ document.addEventListener('keyup', e => {
 
 // Load road pack
 const loader = new GLTFLoader();
+const roadUrl = 'road_pack.glb';
+
+statusEl.textContent = 'Starting load…';
+
 loader.load(
-  'road_pack.glb',
+  roadUrl,
   (gltf) => {
+    statusEl.textContent = 'Parsing…';
     const root = gltf.scene;
 
     // Sketchfab models are usually tiny — scale up hard
     root.scale.setScalar(80);
 
-    // Make sure everything is visible and has shadows
+    // Make sure everything is visible
+    let meshCount = 0;
     root.traverse((child) => {
       if (child.isMesh) {
         child.castShadow = true;
         child.receiveShadow = true;
         child.visible = true;
+        meshCount++;
       }
     });
 
@@ -99,19 +106,21 @@ loader.load(
     root.position.y += 0.5;
 
     const size = box.getSize(new THREE.Vector3());
-    statusEl.innerHTML = `Road pack loaded<br>Size: ${size.x.toFixed(0)} × ${size.z.toFixed(0)}<br>Click to fly`;
+    statusEl.innerHTML = `Loaded ${meshCount} meshes<br>Size: ${size.x.toFixed(0)} × ${size.z.toFixed(0)}<br>Click to fly`;
 
-    console.log('Road pack loaded. Bounding size:', size);
+    console.log('Road pack loaded. Meshes:', meshCount, 'Size:', size);
   },
   (xhr) => {
-    if (xhr.total) {
+    if (xhr.lengthComputable && xhr.total) {
       const pct = Math.round((xhr.loaded / xhr.total) * 100);
       statusEl.textContent = `Loading road… ${pct}%`;
+    } else {
+      statusEl.textContent = `Loading road… ${(xhr.loaded / 1024).toFixed(0)} KB`;
     }
   },
   (err) => {
-    console.error(err);
-    statusEl.textContent = 'Failed to load road_pack.glb — check console';
+    console.error('GLB load failed:', err);
+    statusEl.textContent = 'Failed to load road_pack.glb. Hard-refresh (Ctrl+Shift+R) and check console (F12).';
   }
 );
 
