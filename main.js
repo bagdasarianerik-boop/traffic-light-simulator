@@ -85,10 +85,8 @@ loader.load(
     statusEl.textContent = 'Parsing…';
     const root = gltf.scene;
 
-    // Sketchfab models are usually tiny — scale up hard
     root.scale.setScalar(80);
 
-    // Make sure everything is visible initially
     root.traverse((child) => {
       if (child.isMesh) {
         child.castShadow = true;
@@ -99,13 +97,13 @@ loader.load(
 
     scene.add(root);
 
-    // Center the whole pack first so positions are meaningful
+    // Center the whole pack first
     const box = new THREE.Box3().setFromObject(root);
     const center = box.getCenter(new THREE.Vector3());
     root.position.sub(center);
-    root.position.y += 0.5;
+    root.position.y = 0;
 
-    // Find the leftmost mesh (far left)
+    // Find the leftmost mesh
     let leftmost = null;
     let minX = Infinity;
     const meshes = [];
@@ -126,27 +124,32 @@ loader.load(
       return;
     }
 
-    // Hide everything except the leftmost
-    meshes.forEach((m) => {
-      m.visible = (m === leftmost);
-    });
+    // Hide all others
+    meshes.forEach((m) => { m.visible = false; });
 
-    // Clone the leftmost road and rotate it 90° to form the crossing
+    // Force the chosen road flat and centered
+    leftmost.visible = true;
+    leftmost.rotation.set(0, 0, 0);
+    leftmost.position.set(0, 0, 0);
+    leftmost.updateMatrixWorld(true);
+
+    // Clone and rotate 90° on Y for the crossing
     const clone = leftmost.clone();
-    clone.rotation.y += Math.PI / 2;
-    clone.position.set(0, 0, 0);
+    clone.rotation.set(0, Math.PI / 2, 0);
+    clone.position.set(0, 0.02, 0);
+    clone.visible = true;
     root.add(clone);
 
-    // Re-center the pair
+    // Final center
     const finalBox = new THREE.Box3().setFromObject(root);
     const finalCenter = finalBox.getCenter(new THREE.Vector3());
     root.position.sub(finalCenter);
-    root.position.y = 0.5;
+    root.position.y = 0.1;
 
     const size = finalBox.getSize(new THREE.Vector3());
-    statusEl.innerHTML = `Intersection ready<br>Using far-left road × 2<br>Size: ${size.x.toFixed(0)} × ${size.z.toFixed(0)}<br>Click to fly`;
+    statusEl.innerHTML = `Intersection ready<br>Far-left road crossed as +<br>Size: ${size.x.toFixed(0)} × ${size.z.toFixed(0)}<br>Click to fly`;
 
-    console.log('Intersection created from leftmost road. Size:', size);
+    console.log('Intersection created. Size:', size);
   },
   (xhr) => {
     if (xhr.lengthComputable && xhr.total) {
