@@ -73,9 +73,9 @@ document.addEventListener('keyup', e => {
   if (e.code === 'Space') keys.space = false;
 });
 
-// Load road pack
+// Load the intersection
 const loader = new GLTFLoader();
-const roadUrl = 'road_pack.glb';
+const roadUrl = 'Intersection.glb.glb';
 
 statusEl.textContent = 'Starting load…';
 
@@ -85,83 +85,39 @@ loader.load(
     statusEl.textContent = 'Parsing…';
     const root = gltf.scene;
 
-    root.scale.setScalar(80);
+    root.scale.setScalar(1);
 
     root.traverse((child) => {
       if (child.isMesh) {
         child.castShadow = true;
         child.receiveShadow = true;
-        child.visible = true;
       }
     });
 
     scene.add(root);
 
-    // Center the whole pack first
+    // Center it
     const box = new THREE.Box3().setFromObject(root);
     const center = box.getCenter(new THREE.Vector3());
     root.position.sub(center);
-    root.position.y = 0;
-
-    // Find the leftmost mesh
-    let leftmost = null;
-    let minX = Infinity;
-    const meshes = [];
-    root.traverse((child) => {
-      if (child.isMesh) {
-        meshes.push(child);
-        const worldPos = new THREE.Vector3();
-        child.getWorldPosition(worldPos);
-        if (worldPos.x < minX) {
-          minX = worldPos.x;
-          leftmost = child;
-        }
-      }
-    });
-
-    if (!leftmost) {
-      statusEl.textContent = 'No meshes found';
-      return;
-    }
-
-    // Hide all others
-    meshes.forEach((m) => { m.visible = false; });
-
-    // Force the chosen road flat and centered
-    leftmost.visible = true;
-    leftmost.rotation.set(0, 0, 0);
-    leftmost.position.set(0, 0, 0);
-    leftmost.updateMatrixWorld(true);
-
-    // Clone and rotate 90° on Y for the crossing
-    const clone = leftmost.clone();
-    clone.rotation.set(0, Math.PI / 2, 0);
-    clone.position.set(0, 0.02, 0);
-    clone.visible = true;
-    root.add(clone);
-
-    // Final center
-    const finalBox = new THREE.Box3().setFromObject(root);
-    const finalCenter = finalBox.getCenter(new THREE.Vector3());
-    root.position.sub(finalCenter);
     root.position.y = 0.1;
 
-    const size = finalBox.getSize(new THREE.Vector3());
-    statusEl.innerHTML = `Intersection ready<br>Far-left road crossed as +<br>Size: ${size.x.toFixed(0)} × ${size.z.toFixed(0)}<br>Click to fly`;
+    const size = box.getSize(new THREE.Vector3());
+    statusEl.innerHTML = `Intersection loaded<br>Size: ${size.x.toFixed(0)} × ${size.z.toFixed(0)}<br>Click to fly`;
 
-    console.log('Intersection created. Size:', size);
+    console.log('Intersection loaded. Size:', size);
   },
   (xhr) => {
     if (xhr.lengthComputable && xhr.total) {
       const pct = Math.round((xhr.loaded / xhr.total) * 100);
-      statusEl.textContent = `Loading road… ${pct}%`;
+      statusEl.textContent = `Loading intersection… ${pct}%`;
     } else {
-      statusEl.textContent = `Loading road… ${(xhr.loaded / 1024).toFixed(0)} KB`;
+      statusEl.textContent = `Loading intersection… ${(xhr.loaded / 1024 / 1024).toFixed(1)} MB`;
     }
   },
   (err) => {
     console.error('GLB load failed:', err);
-    statusEl.textContent = 'Failed to load road_pack.glb. Hard-refresh (Ctrl+Shift+R) and check console (F12).';
+    statusEl.textContent = 'Failed to load Intersection.glb.glb — hard-refresh and check console.';
   }
 );
 
